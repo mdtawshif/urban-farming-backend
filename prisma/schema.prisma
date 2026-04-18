@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  VENDOR
+  CUSTOMER
+}
+
+enum Status {
+  ACTIVE
+  INACTIVE
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role
+  status    Status   @default(ACTIVE)
+  createdAt DateTime @default(now())
+
+  vendorProfile VendorProfile?
+  posts         CommunityPost[]
+  orders        Order[]
+}
+
+model VendorProfile {
+  id                  String   @id @default(uuid())
+  userId              String   @unique
+  farmName            String
+  farmLocation        String
+  certificationStatus String
+  createdAt           DateTime @default(now())
+
+  user           User                   @relation(fields: [userId], references: [id])
+  produces       Produce[]
+  rentalSpaces   RentalSpace[]
+  certifications CertificationRequest[]
+}
+
+model Produce {
+  id                  String   @id @default(uuid())
+  vendorId            String
+  name                String
+  description         String
+  price               Float
+  category            String
+  certificationStatus String
+  availableQuantity   Int
+  createdAt           DateTime @default(now())
+
+  vendor VendorProfile @relation(fields: [vendorId], references: [id])
+  orders Order[]
+}
+
+model RentalSpace {
+  id           String   @id @default(uuid())
+  vendorId     String
+  location     String
+  size         String
+  price        Float
+  availability Boolean
+  createdAt    DateTime @default(now())
+
+  vendor VendorProfile @relation(fields: [vendorId], references: [id])
+}
+
+model Order {
+  id        String   @id @default(uuid())
+  userId    String
+  produceId String
+  vendorId  String
+  status    String
+  orderDate DateTime @default(now())
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id])
+  produce Produce @relation(fields: [produceId], references: [id])
+}
+
+model CommunityPost {
+  id          String   @id @default(uuid())
+  userId      String
+  title       String
+  postContent String
+  postDate    DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model CertificationRequest {
+  id        String   @id @default(uuid())
+  vendorId  String
+  document  String?
+  status    String   @default("PENDING")
+  note      String?
+  createdAt DateTime @default(now())
+
+  vendor VendorProfile @relation(fields: [vendorId], references: [id])
+}
